@@ -1,139 +1,138 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>ATS Forensics Auditor</title>
-<style>
-body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #fafafa; color: #111; margin: 0; padding: 20px; }
-.container { max-width: 900px; margin: 0 auto; background: #fff; padding: 30px; border: 1px solid #e1e4e8; }
-.dropzone { border: 2px dashed #0366d6; padding: 40px; text-align: center; color: #586069; cursor: pointer; margin-bottom: 20px; }
-.dropzone:hover { border-color: #005cc5; background: #f1f8ff; }
-button { background: #28a745; color: white; border: none; padding: 12px 24px; font-size: 16px; cursor: pointer; border-radius: 3px; }
-button:hover { background: #218838; }
-#audit-log { background: #f6f8fa; border: 1px solid #e1e4e8; padding: 15px; font-family: monospace; white-space: pre-wrap; margin-top: 20px; }
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Forensic ATS Reader</title>
+
+  <!-- PDF.js & Mammoth.js (run 100% in the browser) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+
+  <style>
+    body { font-family: Arial, sans-serif; margin: 20px; color: #111; }
+
+    /* Locked iPhone-safe upload button */
+    .upload-btn {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 20px;
+      border-radius: 8px;
+      background: #1B4332;
+      color: #FFFFFF;
+      font-weight: 600;
+      cursor: pointer;
+      overflow: hidden;
+      vertical-align: middle;
+    }
+
+    .upload-btn input[type="file"] {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      cursor: pointer;
+      font-size: 0;
+    }
+
+    .file-status {
+      margin-top: 10px;
+      font-size: 14px;
+      color: #333;
+    }
+
+    #cv-text-preview {
+      width: 100%;
+      min-height: 240px;
+      margin-top: 12px;
+      padding: 12px;
+      font-family: monospace;
+      font-size: 13px;
+      box-sizing: border-box;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+    }
+  </style>
 </head>
 <body>
-<div class="container">
-<h1>ATS Forensics Auditor</h1>
-<div class="dropzone" id="dropzone">Drag & Drop CV Here or Click to Select</div>
-<input type="file" id="fileInput" : none;" accept=".pdf,.docx,.txt">
-<button id="run-audit">Execute Pre-Flight Gate</button>
-<div id="status"></div>
-<div id="audit-log"></div>
-</div>
-<script>
-const fileInput = document.getElementById('fileInput');
-const dropzone = document.getElementById('dropzone');
-const log = document.getElementById('audit-log');
-const status = document.getElementById('status');
-let loadedText = '';
-dropzone.addEventListener('click', () => fileInput.click());
-dropzone.addEventListener('dragover', (e) => {
-e.preventDefault();
-dropzone.style.borderColor = '#005cc5';
-});
-dropzone.addEventListener('dragleave', () => {
-dropzone.style.borderColor = '#0366d6';
-});
-dropzone.addEventListener('drop', (e) => {
-e.preventDefault();
-dropzone.style.borderColor = '#0366d6';
-if (e.dataTransfer.files.length > 0) {
-handleFile(e.dataTransfer.files[0]);
-}
-});
-fileInput.addEventListener('change', (e) => {
-if (e.target.files.length > 0) {
-handleFile(e.target.files[0]);
-}
-});
-function handleFile(file) {
-status.textContent = 'Staging file: ' + file.name;
-log.textContent = '';
-loadedText = '';
-const ext = file.name.split('.').pop().toLowerCase();
-if (ext === 'txt') {
-readAsText(file);
-} else if (ext === 'md') {
-readAsText(file);
-} else if (ext === 'pdf') {
-// Native text extraction attempt via FileReader (browser extracts embedded text layer)
-readAsText(file);
-} else if (ext === 'docx') {
-// For docx, we extract the raw text content from the unzipped archive structure
-readDocxText(file);
-} else {
-log.textContent = 'Unsupported file format: .' + ext;
-}
-}
-function readAsText(file) {
-const reader = new FileReader();
-reader.onload = (e) => {
-loadedText = e.target.result;
-status.textContent = 'File staged successfully. Ready for Pre-Flight Gate.';
-log.textContent = 'Extracted text length: ' + loadedText.length + ' chars.\nPreview: ' + loadedText.substring(0, 200) + '...';
-};
-reader.onerror = () => {
-status.textContent = 'Error reading file.';
-};
-reader.readAsText(file);
-}
-function readDocxText(file) {
-const reader = new FileReader();
-reader.onload = async (e) => {
-try {
-const JSZip = window.JSZip || await loadJSZip();
-const zip = await JSZip.loadAsync(e.target.result);
-const docXml = await zip.file("word/document.xml").async("string");
-const parser = new DOMParser();
-const xmlDoc = parser.parseFromString(docXml, "text/xml");
-const texts = xmlDoc.getElementsByTagName("w:t");
-let extracted = [];
-for (let i = 0; i < texts.length; i++) {
-extracted.push(texts[i].textContent);
-}
-loadedText = extracted.join(' ');
-status.textContent = 'DOCX parsed successfully. Ready for Pre-Flight Gate.';
-log.textContent = 'Extracted text length: ' + loadedText.length + ' chars.\nPreview: ' + loadedText.substring(0, 200) + '...';
-} catch (err) {
-log.textContent = 'Failed to parse DOCX structure: ' + err.message;
-}
-};
-reader.readAsArrayBuffer(file);
-}
-function loadJSZip() {
-return new Promise((resolve, reject) => {
-const script = document.createElement('script');
-script.src = 'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';
-script.onload = () => resolve(window.JSZip);
-script.onerror = reject;
-document.head.appendChild(script);
-});
-}
-document.getElementById('run-audit').addEventListener('click', () => {
-if (!loadedText) {
-status.textContent = 'Error: No file text staged. Please select a valid document.';
-return;
-}
-status.textContent = 'Executing Pre-Flight Gate...';
-// Deterministic Checks
-const charCount = loadedText.length;
-const wordCount = loadedText.split(/\s+/).filter(Boolean).length;
-const hasEmail = /[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+.[a-zA-Z]{2,}/.test(loadedText);
-const hasPhone = /(?:(?:+|00)33|0)\s*1-9{4}/.test(loadedText);
-log.textContent = --- AUDIT LOG TERMINAL ---\n;
-log.textContent += Timestamp: ${new Date().toISOString()}\n;
-log.textContent += File Text Length: ${charCount} characters\n;
-log.textContent += Word Count: ${wordCount} words\n;
-log.textContent += Contact Extraction -> Email: ${hasEmail ? 'PASS' : 'FAIL'}, Phone: ${hasPhone ? 'PASS' : 'FAIL'}\n;
-log.textContent += \nRaw Extraction Dump:\n${loadedText.substring(0, 500)};
-status.textContent = 'Audit complete.';
-});
-</script>
+
+  <div class="upload-btn">
+    <span>Upload CV (.pdf / .docx)</span>
+    <input
+      id="cv-upload"
+      type="file"
+      accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+    />
+  </div>
+
+  <div id="file-status" class="file-status">No file selected.</div>
+  <textarea id="cv-text-preview" placeholder="Extracted CV text will appear here..." readonly></textarea>
+
+  <script>
+    // Required worker path for PDF.js
+    pdfjsLib.GlobalWorkerOptions.workerSrc =
+      "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+
+    const cvInput = document.getElementById("cv-upload");
+    const fileStatus = document.getElementById("file-status");
+    const preview = document.getElementById("cv-text-preview");
+
+    async function readPdf(arrayBuffer) {
+      const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
+      const pages = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const text = content.items.map((item) => item.str).join(" ");
+        pages.push(text);
+      }
+      return pages.join("\n\n");
+    }
+
+    async function readDocx(arrayBuffer) {
+      const result = await mammoth.extractRawText({ arrayBuffer });
+      return result.value || "";
+    }
+
+    cvInput.addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) {
+        fileStatus.textContent = "No file selected.";
+        return;
+      }
+
+      const name = file.name.toLowerCase();
+      fileStatus.textContent = `Reading ${file.name}...`;
+      preview.value = "";
+
+      try {
+        const buffer = await file.arrayBuffer();
+        let extractedText = "";
+
+        if (name.endsWith(".pdf")) {
+          extractedText = await readPdf(buffer);
+        } else if (name.endsWith(".docx")) {
+          extractedText = await readDocx(buffer);
+        } else {
+          fileStatus.textContent = "Unsupported format. Please upload a .pdf or .docx file.";
+          return;
+        }
+
+        const cleaned = extractedText.trim();
+        if (!cleaned) {
+          fileStatus.textContent = `Loaded ${file.name}, but no readable text was found (it may be a scanned/image PDF).`;
+          return;
+        }
+
+        preview.value = cleaned;
+        fileStatus.textContent = `Read ${file.name} — ${cleaned.length.toLocaleString()} characters extracted.`;
+      } catch (err) {
+        fileStatus.textContent = `Error reading ${file.name}: ${err.message}`;
+      }
+    });
+  </script>
 </body>
 </html>
-
-
