@@ -2,31 +2,199 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Forensic ATS Reader</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Forensic ATS — CV Intelligence</title>
 
-  <!-- PDF.js & Mammoth.js (run 100% in the browser) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
 
   <style>
-    body { font-family: Arial, sans-serif; margin: 20px; color: #111; }
+    :root {
+      --bg: #F6F7F8;
+      --surface: #FFFFFF;
+      --surface-subtle: #F9FAFB;
+      --border: #E5E7EB;
+      --border-strong: #D1D5DB;
+      --text: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --accent: #0F3D2E;
+      --accent-hover: #0B2E22;
+      --accent-soft: #ECFDF5;
+      --accent-border: #A7F3D0;
+      --warn-bg: #FFFBEB;
+      --warn-text: #92400E;
+      --warn-border: #FDE68A;
+      --danger-bg: #FEF2F2;
+      --danger-text: #991B1B;
+      --danger-border: #FECACA;
+      --radius-lg: 14px;
+      --radius-md: 10px;
+      --radius-sm: 6px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-md: 0 4px 16px rgba(15, 23, 42, 0.06);
+    }
 
-    /* Locked iPhone-safe upload button */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Top Bar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+    }
+
+    .topbar-inner {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 13px;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-name {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .brand-tag {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      padding: 2px 8px;
+      border-radius: 999px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+    }
+
+    .status-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94A3B8;
+    }
+
+    .status-pill.ready .status-dot { background: #10B981; }
+    .status-pill.loading .status-dot { background: #F59E0B; }
+    .status-pill.error .status-dot { background: #EF4444; }
+
+    /* Main Container */
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 24px 20px 64px;
+    }
+
+    /* Header & Upload Card */
+    .hero-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+    }
+
+    .hero-copy { max-width: 560px; }
+
+    .hero-copy h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      margin-bottom: 6px;
+    }
+
+    .hero-copy p {
+      font-size: 14px;
+      color: var(--text-secondary);
+    }
+
+    .upload-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* iPhone Safari-safe Overlay Upload Button */
     .upload-btn {
       position: relative;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 12px 20px;
-      border-radius: 8px;
-      background: #1B4332;
+      gap: 8px;
+      padding: 11px 20px;
+      border-radius: var(--radius-md);
+      background: var(--accent);
       color: #FFFFFF;
+      font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       overflow: hidden;
+      transition: background 0.15s ease, transform 0.1s ease;
+      box-shadow: var(--shadow-sm);
       vertical-align: middle;
     }
+
+    .upload-btn:hover { background: var(--accent-hover); }
+    .upload-btn:active { transform: scale(0.98); }
 
     .upload-btn input[type="file"] {
       position: absolute;
@@ -38,100 +206,779 @@
       font-size: 0;
     }
 
-    .file-status {
-      margin-top: 10px;
-      font-size: 14px;
-      color: #333;
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
     }
 
-    #cv-text-preview {
-      width: 100%;
-      min-height: 240px;
-      margin-top: 12px;
-      padding: 12px;
-      font-family: monospace;
+    .btn-secondary:hover { background: var(--surface-subtle); }
+    .btn-secondary:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    /* File Banner */
+    .file-banner {
+      margin-top: 14px;
+      padding: 11px 16px;
+      border-radius: var(--radius-md);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
       font-size: 13px;
-      box-sizing: border-box;
-      border: 1px solid #ccc;
+    }
+
+    .file-banner.show { display: flex; flex-wrap: wrap; }
+
+    .file-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 500;
+    }
+
+    .file-ext {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 4px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      border: 1px solid var(--accent-border);
+      text-transform: uppercase;
+    }
+
+    .file-sub { color: var(--text-muted); font-size: 12px; font-weight: 400; }
+
+    /* Empty State */
+    .empty-state {
+      margin-top: 20px;
+      background: var(--surface);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-lg);
+      padding: 56px 24px;
+      text-align: center;
+    }
+
+    .empty-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      margin: 0 auto 14px;
+      display: grid;
+      place-items: center;
+      color: var(--text-muted);
+    }
+
+    .empty-state h2 {
+      font-size: 16px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .empty-state p {
+      font-size: 13px;
+      color: var(--text-muted);
+      max-width: 400px;
+      margin: 0 auto;
+    }
+
+    /* Dashboard */
+    .dashboard { display: none; margin-top: 20px; }
+    .dashboard.show { display: block; }
+
+    /* KPI Row */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .kpi-label {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-muted);
+      margin-bottom: 6px;
+    }
+
+    .kpi-value {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .kpi-note {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* Main Grid */
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+    }
+
+    .card-header {
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      letter-spacing: -0.01em;
+    }
+
+    .card-body { padding: 16px 18px; }
+
+    /* Contacts & Lists */
+    .kv-list { display: flex; flex-direction: column; gap: 10px; }
+
+    .kv-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kv-row:last-child { border-bottom: none; padding-bottom: 0; }
+    .kv-key { color: var(--text-muted); font-weight: 500; flex-shrink: 0; }
+    .kv-val {
+      color: var(--text);
+      font-weight: 500;
+      text-align: right;
+      word-break: break-word;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+
+    .badge-ok { background: var(--accent-soft); color: var(--accent); border-color: var(--accent-border); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn-text); border-color: var(--warn-border); }
+    .badge-gap { background: var(--danger-bg); color: var(--danger-text); border-color: var(--danger-border); }
+
+    .chip-wrap { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Keyword Box */
+    .kw-input {
+      width: 100%;
+      padding: 10px 12px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-family: inherit;
+      font-size: 13px;
+      color: var(--text);
+      background: var(--surface-subtle);
+      resize: vertical;
+      min-height: 68px;
+      margin-bottom: 10px;
+    }
+
+    .kw-input:focus {
+      outline: none;
+      border-color: var(--accent);
+      background: #fff;
+    }
+
+    .kw-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+      margin-top: 12px;
+    }
+
+    .kw-table th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      padding: 8px 6px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .kw-table td {
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    .kw-table tr:last-child td { border-bottom: none; }
+    .kw-count { font-family: "JetBrains Mono", monospace; font-size: 12px; color: var(--text-secondary); }
+
+    /* Tabs on right card */
+    .tabs { display: flex; gap: 4px; background: var(--surface-subtle); padding: 3px; border-radius: 8px; border: 1px solid var(--border); }
+
+    .tab-btn {
+      padding: 5px 11px;
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
       border-radius: 6px;
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--surface);
+      color: var(--text);
+      box-shadow: var(--shadow-sm);
+      font-weight: 600;
+    }
+
+    .viewer-box {
+      width: 100%;
+      min-height: 520px;
+      padding: 18px;
+      border: none;
+      font-family: "JetBrains Mono", monospace;
+      font-size: 12.5px;
+      line-height: 1.65;
+      color: var(--text);
+      background: #FCFCFD;
+      white-space: pre-wrap;
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: 680px;
+    }
+
+    .flag-item {
+      padding: 10px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--warn-border);
+      background: var(--warn-bg);
+      color: var(--warn-text);
+      font-size: 12.5px;
+      margin-bottom: 8px;
+    }
+
+    .flag-item:last-child { margin-bottom: 0; }
+    .flag-ok {
+      border-color: var(--accent-border);
+      background: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .workspace-grid { grid-template-columns: 1fr; }
+      .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (max-width: 520px) {
+      .topbar-inner { padding: 12px 14px; }
+      .container { padding: 16px 14px 48px; }
+      .hero-card { padding: 18px; }
+      .hero-copy h1 { font-size: 19px; }
+      .brand-tag { display: none; }
+      .upload-btn { width: 100%; }
+      .upload-actions { width: 100%; }
+      .btn-secondary { flex: 1; }
+      .viewer-box { min-height: 360px; font-size: 12px; }
     }
   </style>
 </head>
 <body>
 
-  <div class="upload-btn">
-    <span>Upload CV (.pdf / .docx)</span>
-    <input
-      id="cv-upload"
-      type="file"
-      accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
-    />
-  </div>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark">FA</div>
+        <span class="brand-name">Forensic ATS</span>
+        <span class="brand-tag">Client-Side</span>
+      </div>
+      <div id="status-pill" class="status-pill">
+        <span class="status-dot"></span>
+        <span id="status-text">Idle</span>
+      </div>
+    </div>
+  </header>
 
-  <div id="file-status" class="file-status">No file selected.</div>
-  <textarea id="cv-text-preview" placeholder="Extracted CV text will appear here..." readonly></textarea>
+  <main class="container">
+    <section class="hero-card">
+      <div class="hero-copy">
+        <h1>CV Parsing &amp; Forensic Audit</h1>
+        <p>Inspect how an ATS reads your PDF or Word file directly in the browser. Zero uploads leave your device.</p>
+      </div>
+      <div class="upload-actions">
+        <div class="upload-btn">
+          <span>Upload CV (.pdf / .docx)</span>
+          <input
+            id="cv-upload"
+            type="file"
+            accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          />
+        </div>
+        <button id="btn-export-json" class="btn-secondary" disabled>Export JSON</button>
+      </div>
+    </section>
+
+    <div id="file-banner" class="file-banner">
+      <div class="file-meta">
+        <span id="banner-ext" class="file-ext">PDF</span>
+        <span id="banner-name">document.pdf</span>
+      </div>
+      <span id="banner-sub" class="file-sub">0 KB</span>
+    </div>
+
+    <div id="empty-state" class="empty-state">
+      <div class="empty-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+          <polyline points="14 2 14 8 20 8"></polyline>
+          <line x1="16" y1="13" x2="8" y2="13"></line>
+          <line x1="16" y1="17" x2="8" y2="17"></line>
+        </svg>
+      </div>
+      <h2>No CV loaded yet</h2>
+      <p>Select a .pdf or .docx resume to reconstruct lines, validate contact fields, detect canonical headers, and run whole-word keyword matching.</p>
+    </div>
+
+    <section id="dashboard" class="dashboard">
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-label">Word Count</div>
+          <div id="kpi-words" class="kpi-value">0</div>
+          <div id="kpi-chars" class="kpi-note">0 characters</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Lines Reconstructed</div>
+          <div id="kpi-lines" class="kpi-value">0</div>
+          <div id="kpi-pages" class="kpi-note">1 page</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Headers Found</div>
+          <div id="kpi-headers" class="kpi-value">0 / 5</div>
+          <div class="kpi-note">Canonical sections</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Bullet Lines</div>
+          <div id="kpi-bullets" class="kpi-value">0</div>
+          <div class="kpi-note">Detected list items</div>
+        </div>
+      </div>
+
+      <div class="workspace-grid">
+        <div class="stack">
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Contact Validation</span>
+              <span id="contact-badge" class="badge badge-ok">Checked</span>
+            </div>
+            <div class="card-body">
+              <div class="kv-list">
+                <div class="kv-row">
+                  <span class="kv-key">Email</span>
+                  <span id="val-email" class="kv-val">—</span>
+                </div>
+                <div class="kv-row">
+                  <span class="kv-key">Phone</span>
+                  <span id="val-phone" class="kv-val">—</span>
+                </div>
+                <div class="kv-row">
+                  <span class="kv-key">LinkedIn</span>
+                  <span id="val-linkedin" class="kv-val">—</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Canonical Sections</span>
+            </div>
+            <div class="card-body">
+              <div id="headers-chips" class="chip-wrap"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Parsing &amp; Formatting Flags</span>
+            </div>
+            <div id="flags-body" class="card-body"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <span class="card-title">Keyword Match Audit</span>
+              <button id="btn-run-kw" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;">Run</button>
+            </div>
+            <div class="card-body">
+              <textarea id="kw-input" class="kw-input" placeholder="Paste target keywords separated by commas (e.g. B2B sales, contract negotiation, CRM, VIP)..."></textarea>
+              <div id="kw-results"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div class="tabs">
+              <button id="tab-text" class="tab-btn active">Extracted Text</button>
+              <button id="tab-json" class="tab-btn">JSON Report</button>
+            </div>
+            <button id="btn-copy" class="btn-secondary" style="padding: 5px 10px; font-size: 12px;">Copy</button>
+          </div>
+          <pre id="viewer-box" class="viewer-box"></pre>
+        </div>
+      </div>
+    </section>
+  </main>
 
   <script>
-    // Required worker path for PDF.js
     pdfjsLib.GlobalWorkerOptions.workerSrc =
       "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
 
-    const cvInput = document.getElementById("cv-upload");
-    const fileStatus = document.getElementById("file-status");
-    const preview = document.getElementById("cv-text-preview");
+    const CANONICAL_HEADERS = {
+      Profile: ["profile", "summary", "professional summary", "objective", "الملخص", "نبذة"],
+      Competencies: ["core competencies", "skills", "technical skills", "competencies", "المهارات"],
+      Experience: ["work experience", "experience", "employment", "career history", "الخبرات", "الخبرة العملية"],
+      Education: ["education", "academic", "التعليم", "المؤهل العلمي"],
+      Certifications: ["certification", "certifications", "certificates", "licenses", "awards", "الشهادات", "الدورات"]
+    };
+
+    const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/g;
+    const PHONE_RE = /(?:\+?\d[\d\s\-()]{7,18}\d)/g;
+    const LINKEDIN_RE = /(?:https?:\/\/)?(?:www\.)?linkedin\.com\/in\/[A-Za-z0-9_-]+/i;
+
+    let currentReport = null;
+    let currentText = "";
+    let activeTab = "text";
+
+    const el = (id) => document.getElementById(id);
+
+    function setStatus(state, label) {
+      const pill = el("status-pill");
+      pill.className = "status-pill" + (state ? " " + state : "");
+      el("status-text").textContent = label;
+    }
 
     async function readPdf(arrayBuffer) {
       const pdf = await pdfjsLib.getDocument({ data: arrayBuffer }).promise;
       const pages = [];
+
       for (let i = 1; i <= pdf.numPages; i++) {
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
-        const text = content.items.map((item) => item.str).join(" ");
-        pages.push(text);
+        const lines = [];
+        let currentLine = [];
+        let lastY = null;
+
+        for (const item of content.items) {
+          const text = item.str.replace(/\s+/g, " ").trim();
+          if (!text) continue;
+
+          const y = Math.round(item.transform[5]);
+          if (lastY !== null && Math.abs(y - lastY) > 2) {
+            lines.push(currentLine.join(" "));
+            currentLine = [];
+          }
+          currentLine.push(text);
+          lastY = y;
+        }
+        if (currentLine.length) lines.push(currentLine.join(" "));
+        pages.push(`--- PAGE ${i} ---\n` + lines.join("\n"));
       }
-      return pages.join("\n\n");
+
+      return { text: pages.join("\n\n"), pageCount: pdf.numPages };
     }
 
     async function readDocx(arrayBuffer) {
       const result = await mammoth.extractRawText({ arrayBuffer });
-      return result.value || "";
+      return { text: (result.value || "").trim(), pageCount: 1 };
     }
 
-    cvInput.addEventListener("change", async (event) => {
-      const file = event.target.files && event.target.files[0];
-      if (!file) {
-        fileStatus.textContent = "No file selected.";
+    function escapeRegExp(str) {
+      return str.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    }
+
+    function analyzeText(text, fileName, ext, pageCount) {
+      const lines = text.split("\n").map((l) => l.trim()).filter((l) => l && !l.startsWith("--- PAGE "));
+      const words = text.replace(/--- PAGE \d+ ---/g, "").trim().split(/\s+/).filter(Boolean);
+
+      const emails = [...new Set(text.match(EMAIL_RE) || [])];
+      const phones = [...new Set((text.match(PHONE_RE) || []).map((p) => p.trim()))];
+      const linkedinMatch = text.match(LINKEDIN_RE);
+
+      const headersFound = {};
+      for (const [label, aliases] of Object.entries(CANONICAL_HEADERS)) {
+        headersFound[label] = lines.some((line) => {
+          const clean = line.toLowerCase().replace(/[:\-–—]/g, "").trim();
+          return aliases.some((a) => clean === a || (clean.startsWith(a) && clean.length <= a.length + 12));
+        });
+      }
+
+      const bullets = lines.filter((l) => /^[•\-–—\*▪◦]\s+/.test(l));
+
+      const flags = [];
+      if (ext === "pdf" && /[a-z][oO]$/.test(lines.join("\n"))) {
+        const suspects = lines.filter((l) => /[a-z]o$/.test(l) && /(managemento|leadershipo|coordinationo|developmento|excellenceo)/i.test(l));
+        if (suspects.length) {
+          flags.push(`Possible bullet glyph artifact detected on ${suspects.length} line(s) (e.g., trailing "o").`);
+        }
+      }
+      if (!emails.length) flags.push("No email address detected in readable text.");
+      if (!phones.length) flags.push("No phone number detected in readable text.");
+      if (bullets.length === 0) flags.push("No standard bullet characters (•, -, *) detected — bullets may be custom PDF icons.");
+      if (pageCount > 2) flags.push(`Document spans ${pageCount} pages; verify length against target seniority.`);
+
+      return {
+        meta: {
+          file_name: fileName,
+          file_type: ext,
+          page_count: pageCount,
+          char_count: text.length,
+          word_count: words.length,
+          line_count: lines.length,
+          bullet_count: bullets.length
+        },
+        contact_validation: {
+          emails,
+          phones,
+          linkedin: linkedinMatch ? linkedinMatch[0] : null
+        },
+        canonical_headers: headersFound,
+        formatting_flags: flags,
+        keyword_audit: runKeywordMatch(text, el("kw-input").value)
+      };
+    }
+
+    function runKeywordMatch(text, rawKeywords) {
+      const keywords = rawKeywords
+        .split(/[\n,]/)
+        .map((k) => k.trim())
+        .filter(Boolean);
+
+      const results = {};
+      for (const kw of keywords) {
+        const re = new RegExp(`(?<!\\w)${escapeRegExp(kw)}(?!\\w)`, "gi");
+        const count = (text.match(re) || []).length;
+        const tier = count >= 2 ? "VERIFIED" : count === 1 ? "THIN" : "GAP";
+        results[kw] = { count, tier };
+      }
+      return results;
+    }
+
+    function renderKeywords(auditObj) {
+      const container = el("kw-results");
+      const entries = Object.entries(auditObj || {});
+      if (!entries.length) {
+        container.innerHTML = `<div style="font-size:12px;color:var(--text-muted);">Enter keywords above and tap Run to score matches.</div>`;
         return;
       }
 
-      const name = file.name.toLowerCase();
-      fileStatus.textContent = `Reading ${file.name}...`;
-      preview.value = "";
+      const rows = entries
+        .map(([kw, info]) => {
+          const cls = info.tier === "VERIFIED" ? "badge-ok" : info.tier === "THIN" ? "badge-warn" : "badge-gap";
+          return `
+            <tr>
+              <td style="font-weight:500;">${kw}</td>
+              <td class="kw-count">${info.count}x</td>
+              <td style="text-align:right;"><span class="badge ${cls}">${info.tier}</span></td>
+            </tr>`;
+        })
+        .join("");
+
+      container.innerHTML = `
+        <table class="kw-table">
+          <thead><tr><th>Keyword</th><th>Hits</th><th style="text-align:right;">Tier</th></tr></thead>
+          <tbody>${rows}</tbody>
+        </table>`;
+    }
+
+    function renderViewer() {
+      const box = el("viewer-box");
+      if (activeTab === "text") {
+        box.textContent = currentText;
+      } else {
+        box.textContent = JSON.stringify(currentReport, null, 2);
+      }
+    }
+
+    function renderDashboard(report) {
+      el("empty-state").style.display = "none";
+      el("dashboard").classList.add("show");
+      el("btn-export-json").disabled = false;
+
+      el("kpi-words").textContent = report.meta.word_count.toLocaleString();
+      el("kpi-chars").textContent = `${report.meta.char_count.toLocaleString()} characters`;
+      el("kpi-lines").textContent = report.meta.line_count.toLocaleString();
+      el("kpi-pages").textContent = `${report.meta.page_count} page${report.meta.page_count === 1 ? "" : "s"}`;
+
+      const headerValues = Object.values(report.canonical_headers);
+      const foundCount = headerValues.filter(Boolean).length;
+      el("kpi-headers").textContent = `${foundCount} / ${headerValues.length}`;
+      el("kpi-bullets").textContent = report.meta.bullet_count.toLocaleString();
+
+      const { emails, phones, linkedin } = report.contact_validation;
+      el("val-email").textContent = emails.length ? emails.join(", ") : "Missing";
+      el("val-phone").textContent = phones.length ? phones.join(", ") : "Missing";
+      el("val-linkedin").textContent = linkedin || "Not found";
+
+      const badge = el("contact-badge");
+      if (emails.length && phones.length) {
+        badge.className = "badge badge-ok";
+        badge.textContent = "Complete";
+      } else {
+        badge.className = "badge badge-warn";
+        badge.textContent = "Incomplete";
+      }
+
+      el("headers-chips").innerHTML = Object.entries(report.canonical_headers)
+        .map(([name, found]) => `<span class="badge ${found ? "badge-ok" : "badge-gap"}">${found ? "✓ " : "× "}${name}</span>`)
+        .join("");
+
+      const flagsBody = el("flags-body");
+      if (!report.formatting_flags.length) {
+        flagsBody.innerHTML = `<div class="flag-item flag-ok">No major parsing warnings detected in readable text.</div>`;
+      } else {
+        flagsBody.innerHTML = report.formatting_flags.map((f) => `<div class="flag-item">${f}</div>`).join("");
+      }
+
+      renderKeywords(report.keyword_audit);
+      renderViewer();
+    }
+
+    el("cv-upload").addEventListener("change", async (event) => {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const lower = file.name.toLowerCase();
+      const ext = lower.endsWith(".pdf") ? "pdf" : lower.endsWith(".docx") ? "docx" : "";
+
+      if (!ext) {
+        setStatus("error", "Unsupported file");
+        return;
+      }
+
+      setStatus("loading", "Parsing...");
+      el("file-banner").classList.add("show");
+      el("banner-ext").textContent = ext.toUpperCase();
+      el("banner-name").textContent = file.name;
+      el("banner-sub").textContent = `${(file.size / 1024).toFixed(1)} KB`;
 
       try {
         const buffer = await file.arrayBuffer();
-        let extractedText = "";
+        const parsed = ext === "pdf" ? await readPdf(buffer) : await readDocx(buffer);
+        const cleaned = parsed.text.trim();
 
-        if (name.endsWith(".pdf")) {
-          extractedText = await readPdf(buffer);
-        } else if (name.endsWith(".docx")) {
-          extractedText = await readDocx(buffer);
-        } else {
-          fileStatus.textContent = "Unsupported format. Please upload a .pdf or .docx file.";
-          return;
-        }
-
-        const cleaned = extractedText.trim();
         if (!cleaned) {
-          fileStatus.textContent = `Loaded ${file.name}, but no readable text was found (it may be a scanned/image PDF).`;
+          setStatus("error", "No readable text");
+          el("banner-sub").textContent = `${(file.size / 1024).toFixed(1)} KB · Likely scanned/image PDF`;
           return;
         }
 
-        preview.value = cleaned;
-        fileStatus.textContent = `Read ${file.name} — ${cleaned.length.toLocaleString()} characters extracted.`;
+        currentText = cleaned;
+        currentReport = analyzeText(cleaned, file.name, ext, parsed.pageCount);
+        renderDashboard(currentReport);
+        setStatus("ready", "Parsed");
       } catch (err) {
-        fileStatus.textContent = `Error reading ${file.name}: ${err.message}`;
+        setStatus("error", "Read failed");
+        el("banner-sub").textContent = err.message;
       }
+    });
+
+    el("btn-run-kw").addEventListener("click", () => {
+      if (!currentReport || !currentText) return;
+      currentReport.keyword_audit = runKeywordMatch(currentText, el("kw-input").value);
+      renderKeywords(currentReport.keyword_audit);
+      if (activeTab === "json") renderViewer();
+    });
+
+    el("tab-text").addEventListener("click", () => {
+      activeTab = "text";
+      el("tab-text").classList.add("active");
+      el("tab-json").classList.remove("active");
+      if (currentReport) renderViewer();
+    });
+
+    el("tab-json").addEventListener("click", () => {
+      activeTab = "json";
+      el("tab-json").classList.add("active");
+      el("tab-text").classList.remove("active");
+      if (currentReport) renderViewer();
+    });
+
+    el("btn-copy").addEventListener("click", async () => {
+      const content = el("viewer-box").textContent;
+      if (!content) return;
+      try {
+        await navigator.clipboard.writeText(content);
+        const btn = el("btn-copy");
+        btn.textContent = "Copied";
+        setTimeout(() => (btn.textContent = "Copy"), 1500);
+      } catch {
+        // Fallback silently on restricted Safari permissions
+      }
+    });
+
+    el("btn-export-json").addEventListener("click", () => {
+      if (!currentReport) return;
+      const blob = new Blob([JSON.stringify(currentReport, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${currentReport.meta.file_name.replace(/\.[^.]+$/, "")}_forensic_report.json`;
+      a.click();
+      URL.revokeObjectURL(url);
     });
   </script>
 </body>
